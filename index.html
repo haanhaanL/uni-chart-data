@@ -322,9 +322,9 @@ function getSongKey(r, rank) {
     return singer ? `${singer}-${name}` : name;
 }
 
-/* ===== 次日 00:16 行；没有则取该日窗口内最晚一条 ===== */
-function findNextDay0016OrPrev(nextKey, rowByKey, dayRowsMap, dayKey) {
-    const exact = rowByKey[`${nextKey} 00:16`];
+/* ===== 次日 00:15 行；没有则取该日窗口内最晚一条 ===== */
+function findNextDay0015OrPrev(nextKey, rowByKey, dayRowsMap, dayKey) {
+    const exact = rowByKey[`${nextKey} 00:15`];
     if (exact) return exact;
 
     const list = (dayRowsMap[dayKey] || []).slice().sort(
@@ -333,7 +333,7 @@ function findNextDay0016OrPrev(nextKey, rowByKey, dayRowsMap, dayKey) {
     return list[list.length - 1] || null;
 }
 
-/* ===== 本周周一 00:26 基准行；没有则取周一最早一条 ===== */
+/* ===== 本周周一 00:25 基准行；没有则取周一最早一条 ===== */
 function findWeekAnchorRow(rows) {
     const today = getTodayDateForDaily();
     const monday = getMondayOfWeek(today);
@@ -344,7 +344,7 @@ function findWeekAnchorRow(rows) {
         .filter(x => x.t && fmtDateKey(x.t) === mondayKey)
         .sort((a, b) => a.t - b.t);
 
-    const exact = mondayRows.find(x => x.t.getHours() === 0 && x.t.getMinutes() === 26);
+    const exact = mondayRows.find(x => x.t.getHours() === 0 && x.t.getMinutes() === 25);
     if (exact) return exact.r;
 
     return mondayRows.length ? mondayRows[0].r : null;
@@ -352,15 +352,15 @@ function findWeekAnchorRow(rows) {
 
 /*
  * 周榜单日增幅：
- * - 周一：周二 00:16 与周一 00:26 作差（00:26 无则取周一最早一条）
- * - 其余日期：次日 00:16 与当日 00:16 作差
- * - 显示行：优先次日 00:16，无则取时段内最晚一条；基准行：优先 00:16，无则取当日最早一条
+ * - 周一：周二 00:15 与周一 00:25 作差（00:25 无则取周一最早一条）
+ * - 其余日期：次日 00:15 与当日 00:15 作差
+ * - 显示行：优先次日 00:15，无则取时段内最晚一条；基准行：优先 00:15，无则取当日最早一条
  * - 与基准行中同名歌曲的 deltaField 列作差；找不到同名歌曲则为 null
  */
 function calcWeeklyDayDelta(dayKey, nextKey, rowByKey, dayRowsMap, anchorRow, deltaField) {
     const df = deltaField || '得分';
 
-    const next0016 = rowByKey[`${nextKey} 00:16`];
+    const next0016 = rowByKey[`${nextKey} 00:15`];
     const dayList = (dayRowsMap[dayKey] || []).slice().sort(
         (a, b) => (a['时间'] || '').localeCompare(b['时间'] || '')
     );
@@ -376,7 +376,7 @@ function calcWeeklyDayDelta(dayKey, nextKey, rowByKey, dayRowsMap, anchorRow, de
     if (isMonday) {
         baseRow = anchorRow || earliest || null;
     } else {
-        baseRow = rowByKey[`${dayKey} 00:16`] || earliest || null;
+        baseRow = rowByKey[`${dayKey} 00:15`] || earliest || null;
     }
 
     const delta = {};
@@ -411,11 +411,11 @@ function calcWeeklyDayDelta(dayKey, nextKey, rowByKey, dayRowsMap, anchorRow, de
 function calcDailyDeltaList(rows) {
     const today = getTodayDateForDaily();
     const start = new Date(today);
-    start.setHours(6, 6, 0, 0);
+    start.setHours(6, 5, 0, 0);
     const nextDay = new Date(today);
     nextDay.setDate(nextDay.getDate() + 1);
     const end = new Date(nextDay);
-    end.setHours(0, 16, 0, 0);
+    end.setHours(0, 15, 0, 0);
 
     const sortedAsc = [...rows].sort((a, b) => (a['时间'] || '').localeCompare(b['时间'] || ''));
     const inRange = [];
@@ -431,7 +431,7 @@ function calcDailyDeltaList(rows) {
 
     return inRange.map((r, idx) => {
         const t = parseTime(r['时间']);
-        const isDayStart = t && t.getHours() === 6 && t.getMinutes() === 6;
+        const isDayStart = t && t.getHours() === 6 && t.getMinutes() === 5;
         const prev = idx > 0 ? inRange[idx - 1] : null;
 
         const deltas = {};
@@ -587,7 +587,7 @@ function buildDailyChartAxis(rows, range) {
             nextDay.setDate(nextDay.getDate() + 1);
             const nextKey = fmtDateKey(nextDay);
 
-            const row = findNextDay0016OrPrev(nextKey, rowByKey, dayRowsMap, dayKey);
+            const row = findNextDay0015OrPrev(nextKey, rowByKey, dayRowsMap, dayKey);
             if (row) {
                 const rowCopy = { ...row };
                 rowCopy.__actualLabel = row['时间'] || '';
@@ -612,7 +612,7 @@ function buildDailyChartAxis(rows, range) {
         });
 
         for (let h = 6; h <= 23; h++) {
-            const hhmm = `${String(h).padStart(2, '0')}:06`;
+            const hhmm = `${String(h).padStart(2, '0')}:05`;
             const hit = mapByHHMM[hhmm];
             if (hit) {
                 const rowCopy = { ...hit.row };
@@ -625,7 +625,7 @@ function buildDailyChartAxis(rows, range) {
             fullTimes.push(hhmm);
         }
 
-        const hhmm0 = '00:16';
+        const hhmm0 = '00:15';
         const hit0 = mapByHHMM[hhmm0];
         if (hit0) {
             const rowCopy = { ...hit0.row };
@@ -950,7 +950,7 @@ function buildWeeklyChartAxis(rows) {
         nextDay.setDate(nextDay.getDate() + 1);
         const nextKey = fmtDateKey(nextDay);
 
-        const row = findNextDay0016OrPrev(nextKey, rowByKey, dayRowsMap, dayKey);
+        const row = findNextDay0015OrPrev(nextKey, rowByKey, dayRowsMap, dayKey);
         if (row) {
             const rowCopy = { ...row };
             rowCopy.__actualLabel = row['时间'] || '';
