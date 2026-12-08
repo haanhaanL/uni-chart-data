@@ -30,6 +30,19 @@ HEADER = [
 ]
 
 
+def _fmt_change(v):
+    """把 incrScore 统一格式化为两位小数字符串；None/空 -> 空字符串；非数值原样保留"""
+    if v is None:
+        return ""
+    s = str(v).strip()
+    if s == "":
+        return ""
+    try:
+        return f"{float(s):.2f}"
+    except (TypeError, ValueError):
+        return s
+
+
 def fetch_detail_indices(client, uid):
     """周榜详情：请求 charts_detail，按 code 取三个维度：1=播放热度, 4=畅销度, 5=推荐度"""
     play = sales = recommend = ""
@@ -75,14 +88,16 @@ def fetch_daily_top3(client):
     items = resp.json()["data"]["data"][:3]
     result = []
     now = datetime.now(BJT)
-    is_early_daily = (now.hour, now.minute) >= (0, 26) and (now.hour, now.minute) <= (5, 56)
+    is_early_daily = (now.hour, now.minute) >= (0, 25) and (now.hour, now.minute) <= (5, 55)
     for it in items:
         info = it.get("info") or {}
         uid = it.get("itemId")
         play, sales, recommend = fetch_daily_detail_indices(client, uid)
         change = it.get("incrScore", "")
-        if is_early_daily and (change is None or str(change).strip() == ""):
-            change = "0.00"
+        if is_early_daily:
+            change = "0.00"          # 窗口内无条件统一
+        else:
+            change = _fmt_change(change)  # 窗口外统一两位小数
         result.append({
             "name": info.get("trackNameShow", ""),
             "singer": info.get("singerName", ""),
